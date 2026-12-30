@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+set -e
+
+if [ -n "$SKIP_VERSION_HOOK" ]; then
+  exit 0
+fi
+
+CURRENT_BRANCH=$(git rev-parse --abbrev-ref HEAD)
+if [ "$CURRENT_BRANCH" != "main" ]; then
+  exit 0
+fi
+
+# Ensure svu runs cleanly
+CURRENT_VERSION=$(go tool svu current 2>/dev/null || echo "v0.0.0")
+NEXT_VERSION=$(go tool svu next)
+
+if [ "$NEXT_VERSION" = "$CURRENT_VERSION" ]; then
+  exit 0
+fi
+
+echo "🔖 Bumping version: ${CURRENT_VERSION} -> ${NEXT_VERSION}"
+
+echo "$NEXT_VERSION" > internal/version/VERSION
+git add internal/version/VERSION
+
+# SKIP_VERSION_HOOK prevents post-commit from firing again; --no-verify skips pre-commit
+SKIP_VERSION_HOOK=1 git commit --no-verify -m "chore(release): bump version to ${NEXT_VERSION}"
+git tag -a "$NEXT_VERSION" -m "Release ${NEXT_VERSION}"
+
+echo "✅ Created commit and tag ${NEXT_VERSION}. Run 'git push --follow-tags' to publish."
+
