@@ -6,7 +6,7 @@ if [ -n "$SKIP_VERSION_HOOK" ]; then
 fi
 
 CURRENT_BRANCH=$(git rev-parse --abbrev-ref HEAD)
-if [ "$CURRENT_BRANCH" != "main" ]; then
+if [[ "$CURRENT_BRANCH" != "main" && "$CURRENT_BRANCH" != "dev" ]]; then
   exit 0
 fi
 
@@ -20,7 +20,7 @@ fi
 
 echo "🔖 Bumping version: ${CURRENT_VERSION} -> ${NEXT_VERSION}"
 
-echo "$NEXT_VERSION" > internal/version/VERSION
+echo "$NEXT_VERSION" >internal/version/VERSION
 git add internal/version/VERSION
 
 # SKIP_VERSION_HOOK prevents post-commit from firing again; --no-verify skips pre-commit
@@ -28,4 +28,3 @@ SKIP_VERSION_HOOK=1 git commit --no-verify -m "chore(release): bump version to $
 git tag -a "$NEXT_VERSION" -m "Release ${NEXT_VERSION}"
 
 echo "✅ Created commit and tag ${NEXT_VERSION}. Run 'git push --follow-tags' to publish."
-

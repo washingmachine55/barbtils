@@ -7,7 +7,7 @@ if [ -n "$SKIP_VERSION_HOOK" ]; then
 fi
 
 CURRENT_BRANCH=$(git rev-parse --abbrev-ref HEAD)
-if [ "$CURRENT_BRANCH" != "main" ]; then
+if [ "$CURRENT_BRANCH" != "main" ] && [ "$CURRENT_BRANCH" != "main" ]; then
   exit 0
 fi
 
@@ -21,7 +21,7 @@ fi
 
 echo "🔖 Bumping version: ${CURRENT_VERSION} -> ${NEXT_VERSION}"
 
-echo "$NEXT_VERSION" > internal/version/VERSION
+echo "$NEXT_VERSION" >internal/version/VERSION
 git add internal/version/VERSION
 git commit -m "chore(release): bump version to ${NEXT_VERSION}"
 git tag -a "$NEXT_VERSION" -m "Release ${NEXT_VERSION}"
