@@ -1,0 +1,29 @@
+name: Build Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+
+      - name: Verify hardcoded VERSION matches Git tag
+        run: |
+          FILE_VERSION=$(tr -d '[:space:]' < VERSION)
+          if [ "$FILE_VERSION" != "${{ github.ref_name }}" ]; then
+            echo "Mismatch: VERSION ($FILE_VERSION) != Tag (${{ github.ref_name }})"
+            exit 1
+          fi
+
+      - name: Build binary
+        run: go build -ldflags="-s -w" -o barbtills .
+
+
