@@ -17,7 +17,7 @@ jobs:
 
       - name: Verify hardcoded VERSION matches Git tag
         run: |
-          FILE_VERSION=$(tr -d '[:space:]' < VERSION)
+          FILE_VERSION=$(tr -d '[:space:]' < internal/version/VERSION)
           if [ "$FILE_VERSION" != "${{ github.ref_name }}" ]; then
             echo "Mismatch: VERSION ($FILE_VERSION) != Tag (${{ github.ref_name }})"
             exit 1
@@ -25,5 +25,15 @@ jobs:
 
       - name: Build binary
         run: go build -ldflags="-s -w" -o barbtills .
+
+      - name: Verify binary --version output
+        run: |
+          ACTUAL=$(./barbtills --version)
+          EXPECTED="barbtills version ${{ github.ref_name }}"
+          echo "Output: $ACTUAL"
+          if [ "$ACTUAL" != "$EXPECTED" ]; then
+            echo "Expected '$EXPECTED', got '$ACTUAL'"
+            exit 1
+          fi
 
 
