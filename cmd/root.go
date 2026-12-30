@@ -17,7 +17,7 @@ import (
 	"github.com/spf13/viper"
 )
 
-const APP_VERSION string = "1.85.20261030"
+const APP_VERSION string = "1.90.20261230"
 
 var DefaultConfigPath string = cmdHelper.OSHostName + "/.config/barbtils/config.toml"
 var DefaultStoragePath string = cmdHelper.OSHostName + "/.local/share/barbtils/"
