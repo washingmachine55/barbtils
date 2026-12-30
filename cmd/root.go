@@ -6,6 +6,7 @@ package cmd
 import (
 	cmdHelper "barbtils/internal/cmdHelper"
 	l "barbtils/internal/logger"
+	"barbtils/internal/version"
 	"context"
 	"fmt"
 	"os"
@@ -17,7 +18,7 @@ import (
 	"github.com/spf13/viper"
 )
 
-const APP_VERSION string = "1.90.20261230"
+var APP_VERSION string = version.CurrentVersion
 
 var DefaultConfigPath string = cmdHelper.OSHostName + "/.config/barbtils/config.toml"
 var DefaultStoragePath string = cmdHelper.OSHostName + "/.local/share/barbtils/"
@@ -42,17 +43,15 @@ such as this so that I can stay alive as a functional human being.
 
 Use this at your own risk lol.`,
 	Run: func(cmd *cobra.Command, args []string) {
-		if len(args) == 0 {
-			cmd.Help()
-		}
 		av, err := cmd.Flags().GetBool("version")
 		if err != nil {
-			l.Logger.Fatal(err)
+			l.Logger.Fatalf("Fatal Error: %v", err)
 		}
 		if av {
-			l.Logger.Info("[CURRENT VERSION]", "barbtils", APP_VERSION)
 			if cmd.Flags().GetBool("debug"); err == nil {
 				l.Logger.Debug("[GH REPO]", "link", "https://github.com/washingmachine55/go-barbtills")
+				l.Logger.Debug("[CURRENT VERSION]", "barbtils", APP_VERSION)
+				os.Exit(0)
 			}
 		}
 		getDbUri, err := cmd.Flags().GetBool("get_db_uri")
@@ -62,23 +61,27 @@ Use this at your own risk lol.`,
 		if getDbUri {
 			getDbURL()
 		}
+		if len(args) == 0 {
+			cmd.Help()
+		}
 	},
 	PersistentPreRun: func(cmd *cobra.Command, args []string) {
 		// Debug first: it sets a human clock format that --json then replaces with
 		// RFC3339, so `-d -j` still emits timestamps a parser accepts.
 		debug, _ := cmd.Flags().GetBool("debug")
-		if debug {
-			l.LoggerSetLevelDebug()
-		}
 		json, _ := cmd.Flags().GetBool("json")
 		if json {
 			jsonEnabled = true
 			l.LoggerSetOutputJson()
 		}
 		if debug {
-			// Announced only once the formatter is settled, so the first debug
-			// line is not the one line of plain text in a JSON stream.
-			l.Logger.Debug("Logger Set to Debug")
+			l.LoggerSetLevelDebug()
+			l.Debug("Logger Set to Debug")
+			l.Debug("[GH REPO]", "link", "https://github.com/washingmachine55/go-barbtills")
+			l.Debug("[CURRENT VERSION]", "barbtils", APP_VERSION)
+			if len(args) == 0 {
+				os.Exit(0)
+			}
 		}
 		InitConfig()
 	},
@@ -114,6 +117,7 @@ func init() {
 	RootCmd.SilenceUsage = true
 	// Execute() prints the error itself, so it can be JSON when --json is set.
 	RootCmd.SilenceErrors = true
+	RootCmd.Version = APP_VERSION
 
 	cobra.OnInitialize(l.LoggerInit)
 	// cobra.OnInitialize(initDB)

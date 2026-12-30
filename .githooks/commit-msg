@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+COMMIT_MSG_FILE=$1
+COMMIT_MSG=$(head -n1 "$COMMIT_MSG_FILE")
+
+REGEX="^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-zA-Z0-9_-]+\))?(!)?: .+"
+
+if ! [[ "$COMMIT_MSG" =~ $REGEX ]]; then
+  echo "❌ Commit message must follow Conventional Commits (e.g., 'feat: add login' or 'fix(api): handle nil')"
+  exit 1
+fi
+
