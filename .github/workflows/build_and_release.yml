@@ -24,16 +24,14 @@ jobs:
           fi
 
       - name: Build binary
-        run: go build -ldflags="-s -w" -o barbtills .
+        run: go build -ldflags="-s -w" -o barbtils .
 
       - name: Verify binary --version output
         run: |
-          ACTUAL=$(./barbtills --version)
-          EXPECTED="barbtills version ${{ github.ref_name }}"
+          ACTUAL=$(./barbtils --version)
+          EXPECTED="barbtils version ${{ github.ref_name }}"
           echo "Output: $ACTUAL"
           if [ "$ACTUAL" != "$EXPECTED" ]; then
             echo "Expected '$EXPECTED', got '$ACTUAL'"
             exit 1
           fi
-
-
