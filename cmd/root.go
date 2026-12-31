@@ -22,6 +22,7 @@ var APP_VERSION string = version.CurrentVersion
 
 var DefaultConfigPath string = cmdHelper.OSHostName + "/.config/barbtils/config.toml"
 var DefaultStoragePath string = cmdHelper.OSHostName + "/.local/share/barbtils/"
+var DefaultStatePath string = cmdHelper.OSHostName + "/.local/state/barbtils"
 
 const DefaultStorageFileName string = "gitshit"
 
@@ -79,7 +80,7 @@ Use this at your own risk lol.`,
 			l.Debug("Logger Set to Debug")
 			l.Debug("[GH REPO]", "link", "https://github.com/washingmachine55/go-barbtills")
 			l.Debug("[CURRENT VERSION]", "barbtils", APP_VERSION)
-			if len(args) == 0 {
+			if !cmd.HasParent() && len(args) == 0 {
 				os.Exit(0)
 			}
 		}
