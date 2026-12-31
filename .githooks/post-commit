@@ -1,30 +1,34 @@
 #!/usr/bin/env bash
+# Keeps internal/version/VERSION at the next release version on dev (and main).
+# Never creates tags: CI does that once the version lands on main.
 set -e
 
+# Set while committing the bump below, so this hook doesn't trigger itself
 if [ -n "$SKIP_VERSION_HOOK" ]; then
   exit 0
 fi
 
+# Also skips rebases, where HEAD is detached
 CURRENT_BRANCH=$(git rev-parse --abbrev-ref HEAD)
 if [[ "$CURRENT_BRANCH" != "main" && "$CURRENT_BRANCH" != "dev" ]]; then
   exit 0
 fi
 
-# Ensure svu runs cleanly
-CURRENT_VERSION=$(go tool svu current 2>/dev/null || echo "v0.0.0")
+VERSION_FILE=internal/version/VERSION
+FILE_VERSION=$(tr -d '[:space:]' <"$VERSION_FILE")
+# Last tag + conventional commits since. Stays the same until a bigger bump is needed.
 NEXT_VERSION=$(go tool svu next)
 
-if [ "$NEXT_VERSION" = "$CURRENT_VERSION" ]; then
+# Only ever move forward
+HIGHEST=$(printf '%s\n' "$FILE_VERSION" "$NEXT_VERSION" | sort -V | tail -n1)
+if [ "$HIGHEST" = "$FILE_VERSION" ]; then
   exit 0
 fi
 
-echo "🔖 Bumping version: ${CURRENT_VERSION} -> ${NEXT_VERSION}"
+echo ">> Bumping version: ${FILE_VERSION} -> ${NEXT_VERSION}"
 
-echo "$NEXT_VERSION" >internal/version/VERSION
-git add internal/version/VERSION
+echo "$NEXT_VERSION" >"$VERSION_FILE"
+# Naming the path keeps anything else that is staged out of the bump commit
+SKIP_VERSION_HOOK=1 git commit --no-verify -m "chore(release): bump version to ${NEXT_VERSION}" -- "$VERSION_FILE"
 
-# SKIP_VERSION_HOOK prevents post-commit from firing again; --no-verify skips pre-commit
-SKIP_VERSION_HOOK=1 git commit --no-verify -m "chore(release): bump version to ${NEXT_VERSION}"
-git tag -a "$NEXT_VERSION" -m "Release ${NEXT_VERSION}"
-
-echo "✅ Created commit and tag ${NEXT_VERSION}. Run 'git push --follow-tags' to publish."
+echo "✅ ${NEXT_VERSION} will be tagged by CI when it reaches main."

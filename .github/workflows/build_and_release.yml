@@ -2,36 +2,81 @@ name: Build Release
 
 on:
   push:
-    tags:
-      - 'v*'
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      release: ${{ steps.version.outputs.release }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # svu needs full history and tags
 
       - uses: actions/setup-go@v5
         with:
-          go-version: '1.24'
+          go-version-file: go.mod
 
-      - name: Verify hardcoded VERSION matches Git tag
+      - name: Check VERSION
+        id: version
         run: |
-          FILE_VERSION=$(tr -d '[:space:]' < internal/version/VERSION)
-          if [ "$FILE_VERSION" != "${{ github.ref_name }}" ]; then
-            echo "Mismatch: VERSION ($FILE_VERSION) != Tag (${{ github.ref_name }})"
+          VERSION=$(tr -d '[:space:]' < internal/version/VERSION)
+          if ! [[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Invalid VERSION '$VERSION'"
             exit 1
           fi
+
+          if git rev-parse -q --verify "refs/tags/$VERSION" >/dev/null; then
+            # Already released: fine unless there are new feat/fix commits
+            NEXT=$(go tool svu next)
+            if [ "$NEXT" != "$VERSION" ]; then
+              echo "::error::$VERSION is already tagged but there are unreleased changes. Run 'git fetch --tags && make bump-version' on dev (expected $NEXT)."
+              exit 1
+            fi
+            RELEASE=false
+          else
+            RELEASE=true
+          fi
+
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "release=$RELEASE" >> "$GITHUB_OUTPUT"
 
       - name: Build binary
         run: go build -ldflags="-s -w" -o barbtils .
 
       - name: Verify binary --version output
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
           ACTUAL=$(./barbtils --version)
-          EXPECTED="barbtils version ${{ github.ref_name }}"
+          EXPECTED="barbtils version $VERSION"
           echo "Output: $ACTUAL"
           if [ "$ACTUAL" != "$EXPECTED" ]; then
             echo "Expected '$EXPECTED', got '$ACTUAL'"
             exit 1
           fi
+
+  tag:
+    needs: build
+    if: github.event_name == 'push' && needs.build.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Create and push tag
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$VERSION" -m "Release $VERSION"
+          git push origin "refs/tags/$VERSION"

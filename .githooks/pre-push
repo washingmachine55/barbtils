@@ -1,30 +1,14 @@
 #!/usr/bin/env bash
+# Release tags are created by CI on main, so refuse to push them from here.
+# Override with: git push --no-verify
 set -e
 
-# Prevent infinite recursion when the hook pushes the tag
-if [ -n "$SKIP_VERSION_HOOK" ]; then
-  exit 0
-fi
-
-CURRENT_BRANCH=$(git rev-parse --abbrev-ref HEAD)
-if [ "$CURRENT_BRANCH" != "main" ] && [ "$CURRENT_BRANCH" != "main" ]; then
-  exit 0
-fi
-
-CURRENT_VERSION=$(go tool svu current 2>/dev/null || echo "v0.0.0")
-NEXT_VERSION=$(go tool svu next)
-
-# Exit if no version-bumping commits (feat/fix/BREAKING CHANGE) were added
-if [ "$NEXT_VERSION" == "$CURRENT_VERSION" ]; then
-  exit 0
-fi
-
-echo "🔖 Bumping version: ${CURRENT_VERSION} -> ${NEXT_VERSION}"
-
-echo "$NEXT_VERSION" >internal/version/VERSION
-git add internal/version/VERSION
-git commit -m "chore(release): bump version to ${NEXT_VERSION}"
-git tag -a "$NEXT_VERSION" -m "Release ${NEXT_VERSION}"
-
-# Push the newly created tag to origin
-SKIP_VERSION_HOOK=1 git push origin "$NEXT_VERSION"
+while read -r _ local_sha remote_ref _; do
+  # An all-zero sha means the ref is being deleted
+  if [[ "$remote_ref" == refs/tags/v* && ! "$local_sha" =~ ^0+$ ]]; then
+    tag=${remote_ref#refs/tags/}
+    echo "❌ Not pushing tag ${tag}: CI creates release tags from main."
+    echo "   Delete the local tag with 'git tag -d ${tag}', or push without --tags/--follow-tags."
+    exit 1
+  fi
+done
